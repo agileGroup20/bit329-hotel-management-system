@@ -36,3 +36,17 @@ The epic folders are starting points for team work. Add screens and behavior as 
 ## Local configuration
 
 Do not commit passwords or machine-specific configuration. Keep local values out of tracked files and update this guide when the team agrees on a shared setup process.
+## Import the database schema
+
+1. Start **Apache** and **MySQL** in the XAMPP Control Panel.
+2. Open `http://localhost/phpmyadmin/`.
+3. Choose **Import**, select `database/schema.sql`, then select **Import** at the bottom of the page.
+4. The script creates and selects `hotel_management_system` and creates the tables. It does not drop existing tables or data.
+
+The initial schema includes `guests`, `rooms`, `reservations`, `invoices`, and `payments`. Room availability must be checked against overlapping reservations in application logic. Do not store card numbers or security codes in this database.
+## PHP database connection
+
+Edit `config/database.php` to match your local XAMPP MySQL host, port, database name, username, and password. The file contains the standard local XAMPP defaults (`root` with a blank password); change them if your MySQL account differs. The shared PDO connection is in `includes/db.php`. In a PHP page or handler, include it with `require_once __DIR__ . '/../includes/db.php';` (adjust the relative path for the file location), then call `db()`.
+
+Do not commit real or shared credentials. If you change the local password from the default, keep the change local and do not include it in a commit.
+To check the connection in a browser, start Apache and MySQL in XAMPP and open `http://localhost/bit329-hotel-management-system/database/test_connection.php`. The page is restricted to requests from this computer and displays a success or safe troubleshooting message.

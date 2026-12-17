@@ -9,3 +9,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Per-machine database credentials
+/config/database.local.php
+
