@@ -1,0 +1,11 @@
+# Local XAMPP and editor files
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
