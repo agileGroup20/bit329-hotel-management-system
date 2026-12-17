@@ -1,2 +1,2 @@
-# bit329-hotel-manaagement-system
+# bit329-hotel-management-system
 agile methodology class
