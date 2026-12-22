@@ -119,16 +119,13 @@ CREATE TABLE IF NOT EXISTS reservations (
     CONSTRAINT chk_reservations_dates CHECK (check_out_date > check_in_date)
 ) ENGINE=InnoDB;
 
--- Many guests may belong to a reservation; a guest may have many reservations. is_primary permits one primary guest per reservation.
+-- Many guests may belong to a reservation; a guest may have many reservations. Keep exactly one primary guest per reservation in application logic.
 CREATE TABLE IF NOT EXISTS reservation_guests (
     reservation_id BIGINT UNSIGNED NOT NULL,
     guest_id BIGINT UNSIGNED NOT NULL,
     guest_role_id TINYINT UNSIGNED NOT NULL,
-    is_primary TINYINT(1) NOT NULL DEFAULT 0,
-    primary_reservation_id BIGINT UNSIGNED AS (CASE WHEN is_primary = 1 THEN reservation_id ELSE NULL END) STORED,
     added_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (reservation_id, guest_id),
-    UNIQUE KEY uq_reservation_primary_guest (primary_reservation_id),
     KEY idx_reservation_guests_guest (guest_id),
     CONSTRAINT fk_reservation_guests_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (reservation_id)
         ON UPDATE CASCADE ON DELETE RESTRICT,

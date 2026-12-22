@@ -21,8 +21,8 @@ includes/                  Shared PHP templates and helpers
 pages/guests/              Guest Management stories
 pages/rooms/               Room Management stories
 pages/reservations/        Reservation Management stories
-pages/checkin/              Check-in and Check-out stories
-pages/payments/             Payment Management stories
+pages/checkin/             Check-in and Check-out stories
+pages/payments/            Payment Management stories
 ```
 
 The epic folders are starting points for team work. Add screens and behavior as Jira stories are implemented. Keep shared templates reusable so story branches can be integrated cleanly. Add authentication, database configuration, and business rules when their stories are picked up.
