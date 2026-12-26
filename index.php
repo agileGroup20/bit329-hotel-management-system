@@ -2,17 +2,17 @@
 declare(strict_types=1);
 
 $pages = [
-    'overview' => ['Overview', 'A clear view of today at the hotel.'],
-    'guests' => ['Guest Management', 'Register guests, find guest records, and update their information.'],
-    'rooms' => ['Room Management', 'Add hotel rooms, view the room list, and check room availability.'],
-    'reservations' => ['Reservation Management', 'Create, view, update, and cancel room reservations.'],
-    'checkin' => ['Check-in and Check-out', 'Check guests in and out, assign rooms, and view stay details.'],
-    'payments' => ['Payment Management', 'Generate bills and receipts, record payments, and view payment history.'],
+    'overview' => ['Overview', 'A clear view of today at the hotel.', 'overview'],
+    'guests' => ['Guest Management', 'Register guests, find guest records, and update their information.', 'guests'],
+    'rooms' => ['Room Management', 'Add hotel rooms, view the room list, and check room availability.', 'rooms'],
+    'reservations' => ['Reservation Management', 'Create, view, update, and cancel room reservations.', 'reservations'],
+    'checkin' => ['Check-in and Check-out', 'Check guests in and out, assign rooms, and view stay details.', 'checkin'],
+    'payments' => ['Payment Management', 'Generate bills and receipts, record payments, and view payment history.', 'payments'],
 ];
 
 $requestedPage = filter_input(INPUT_GET, 'page', FILTER_UNSAFE_RAW) ?: 'overview';
 $pageKey = is_string($requestedPage) && array_key_exists($requestedPage, $pages) ? $requestedPage : 'overview';
-[$pageTitle, $pageDescription] = $pages[$pageKey];
+[$pageTitle, $pageDescription, $pageIcon] = $pages[$pageKey];
 ?>
 <!doctype html>
 <html lang="en">
@@ -34,11 +34,11 @@ $pageKey = is_string($requestedPage) && array_key_exists($requestedPage, $pages)
 
         <p class="nav-heading">Workspace</p>
         <nav class="primary-nav">
-            <?php foreach ($pages as $key => [$label, $description]): ?>
+            <?php foreach ($pages as $key => [$label, $description, $icon]): ?>
                 <a class="nav-link<?= $pageKey === $key ? ' is-active' : '' ?>"
                    href="?page=<?= htmlspecialchars($key, ENT_QUOTES, 'UTF-8') ?>"
                    <?= $pageKey === $key ? 'aria-current="page"' : '' ?>>
-                    <span class="nav-icon" aria-hidden="true"><?= htmlspecialchars(substr($label, 0, 1), ENT_QUOTES, 'UTF-8') ?></span>
+                    <span class="nav-icon" aria-hidden="true"><svg class="icon"><use href="assets/images/icons.svg#icon-<?= htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') ?>"></use></svg></span>
                     <?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?>
                 </a>
             <?php endforeach; ?>
@@ -48,7 +48,7 @@ $pageKey = is_string($requestedPage) && array_key_exists($requestedPage, $pages)
             <span class="note-dot" aria-hidden="true"></span>
             <div><strong>Project shell</strong><span>Ready for team stories</span></div>
         </div>
-        <div class="sidebar-footer">BIT 329 · Hotel management</div>
+        <div class="sidebar-footer">BIT 329 Â· Hotel management</div>
     </aside>
 
     <main class="main-area">
@@ -67,7 +67,7 @@ $pageKey = is_string($requestedPage) && array_key_exists($requestedPage, $pages)
                     <h1><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h1>
                     <p class="page-description"><?= htmlspecialchars($pageDescription, ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
-                <div class="date-chip"><span class="calendar-icon" aria-hidden="true">▦</span><span id="today-date">Today</span></div>
+                <div class="date-chip"><span class="calendar-icon" aria-hidden="true">â–¦</span><span id="today-date">Today</span></div>
             </section>
 
             <?php if ($pageKey === 'overview'): ?>
@@ -76,7 +76,7 @@ $pageKey = is_string($requestedPage) && array_key_exists($requestedPage, $pages)
                         <p class="eyebrow">Team workspace</p>
                         <h2 id="welcome-title">A good stay starts<br>with a smooth day.</h2>
                         <p>This shared shell is the starting point for the hotel management system. Build each workflow from its assigned Jira story.</p>
-                        <a class="text-link" href="?page=reservations">Explore the workspace <span aria-hidden="true">↗</span></a>
+                        <a class="text-link" href="?page=reservations">Explore the workspace <span aria-hidden="true">â†—</span></a>
                     </div>
                     <div class="welcome-art" aria-hidden="true">
                         <div class="sun"></div><div class="arch"><div class="arch-window"></div></div>
@@ -87,18 +87,18 @@ $pageKey = is_string($requestedPage) && array_key_exists($requestedPage, $pages)
                 </section>
 
                 <section class="section-block" aria-labelledby="modules-title">
-                    <div class="section-heading"><div><h2 id="modules-title">System areas</h2><p>Starting points for the team’s work</p></div></div>
+                    <div class="section-heading"><div><h2 id="modules-title">System areas</h2><p>Starting points for the teamâ€™s work</p></div></div>
                     <div class="module-grid">
-                        <?php foreach (array_slice($pages, 1, null, true) as $key => [$label, $description]): ?>
+                        <?php foreach (array_slice($pages, 1, null, true) as $key => [$label, $description, $icon]): ?>
                             <a class="module-card" href="?page=<?= htmlspecialchars($key, ENT_QUOTES, 'UTF-8') ?>">
-                                <span class="module-symbol" aria-hidden="true"><?= htmlspecialchars(substr($label, 0, 1), ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="module-symbol" aria-hidden="true"><svg class="icon"><use href="assets/images/icons.svg#icon-<?= htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') ?>"></use></svg></span>
                                 <span class="module-card-copy"><strong><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></strong><span><?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?></span></span>
-                                <span class="card-arrow" aria-hidden="true">↗</span>
+                                <span class="card-arrow" aria-hidden="true">â†—</span>
                             </a>
                         <?php endforeach; ?>
                     </div>
                 </section>
-                <section class="setup-strip"><span class="setup-check" aria-hidden="true">✓</span><p><strong>Shared foundation is ready.</strong> Pick up your Jira story and build on this structure in your own branch.</p></section>
+                <section class="setup-strip"><span class="setup-check" aria-hidden="true">âœ“</span><p><strong>Shared foundation is ready.</strong> Pick up your Jira story and build on this structure in your own branch.</p></section>
             <?php else: ?>
                 <section class="placeholder-panel">
                     <span class="placeholder-icon" aria-hidden="true"><?= htmlspecialchars(substr($pageTitle, 0, 1), ENT_QUOTES, 'UTF-8') ?></span>
@@ -107,7 +107,7 @@ $pageKey = is_string($requestedPage) && array_key_exists($requestedPage, $pages)
                     <a class="back-link" href="?page=overview">Return to overview</a>
                 </section>
             <?php endif; ?>
-            <footer class="page-footer">Hotel Desk <span>·</span> Team development shell</footer>
+            <footer class="page-footer">Hotel Desk <span>Â·</span> Team development shell</footer>
         </div>
     </main>
 </div>
