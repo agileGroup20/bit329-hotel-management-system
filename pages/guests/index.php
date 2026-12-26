@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
         }
 
         if (count($nameParts) < 2 || $nameParts[0] === '' || $nameParts[1] === '') {
-            $guestMessage = 'Enter the guestâ€™s first and last name.';
+            $guestMessage = 'Enter the guest first and last name.';
             $guestMessageType = 'error';
         } elseif (!$email) {
             $guestMessage = 'Enter a valid email address.';
@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
         <span class="guest-form-mark" aria-hidden="true"><svg class="icon"><use href="assets/images/icons.svg#icon-user-plus"></use></svg></span>
         <div>
             <h2 id="guest-register-title">Register a guest</h2>
-            <p>Add the guestâ€™s contact details to the hotel records.</p>
+            <p>Add the guest contact details to the hotel records.</p>
         </div>
     </div>
 
@@ -104,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
         <div class="guest-form-grid">
             <div class="guest-form-field">
                 <label for="guest-phone">Phone number <span aria-hidden="true">*</span></label>
-                <input id="guest-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="024 123 4567 or +233â€¦" required value="<?= htmlspecialchars($guestForm['phone'], ENT_QUOTES, 'UTF-8') ?>">
+                <input id="guest-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="024 123 4567 or international format" required value="<?= htmlspecialchars($guestForm['phone'], ENT_QUOTES, 'UTF-8') ?>">
             </div>
             <div class="guest-form-field">
                 <label for="guest-email">Email address <span aria-hidden="true">*</span></label>
