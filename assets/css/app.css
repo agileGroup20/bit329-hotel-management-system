@@ -789,7 +789,7 @@ button {
 }
 
 .guest-register-panel {
-    max-width: 860px;
+    max-width: 1040px;
     padding: 26px;
     background: #fff;
     border: 1px solid var(--line);
@@ -846,11 +846,19 @@ button {
     font-weight: 600
 }
 
-.guest-form-field label span {
+.guest-form-field label > span:not(.guest-optional) {
     color: #9c493c
 }
 
-.guest-form-field input {
+.guest-form-field label .guest-optional {
+    margin-left: 5px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 400
+}
+
+.guest-form-field input,
+.guest-form-field textarea {
     width: 100%;
     min-height: 42px;
     padding: 10px 12px;
@@ -862,7 +870,13 @@ button {
     font-size: 13px
 }
 
-.guest-form-field input:focus {
+.guest-form-field textarea {
+    min-height: 60px;
+    resize: vertical
+}
+
+.guest-form-field input:focus,
+.guest-form-field textarea:focus {
     border-color: #697b98;
     outline: 3px solid rgba(105, 123, 152, .16)
 }
@@ -965,11 +979,24 @@ button {
     border-top: 1px solid var(--line)
 }
 
+.guest-result-head,
 .guest-result {
     display: grid;
     grid-template-columns: 1fr 1fr 1.4fr auto;
     gap: 14px;
-    align-items: center;
+    align-items: center
+}
+
+.guest-result-head {
+    padding: 10px 4px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase
+}
+
+.guest-result {
     padding: 14px 4px;
     border-bottom: 1px solid var(--line);
     color: var(--muted);
@@ -1084,6 +1111,10 @@ button {
         gap: 7px 12px
     }
 
+    .guest-result-head {
+        display: none
+    }
+
     .guest-result-action {
         grid-column: 2;
         grid-row: 1
@@ -1092,6 +1123,12 @@ button {
     .guest-result span:nth-child(2),
     .guest-result span:nth-child(3) {
         grid-column: 1 / -1
+    }
+
+    .guest-result span[data-label]::before {
+        content: attr(data-label) ': ';
+        color: var(--muted);
+        font-weight: 600
     }
 
     .guest-detail-heading {

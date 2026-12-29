@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $pages = [
     'overview' => ['Overview', 'A clear view of today at the hotel.', 'overview'],
-    'guests' => ['Guest Management', 'Register guests, find guest records, and update their information.', 'guests'],
+    'guests' => ['Guest Management', 'Register guests and view their saved information.', 'guests'],
     'rooms' => ['Room Management', 'Add hotel rooms, view the room list, and check room availability.', 'rooms'],
     'reservations' => ['Reservation Management', 'Create, view, update, and cancel room reservations.', 'reservations'],
     'checkin' => ['Check-in and Check-out', 'Check guests in and out, assign rooms, and view stay details.', 'checkin'],
