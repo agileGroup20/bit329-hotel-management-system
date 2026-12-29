@@ -6,6 +6,59 @@ $guestForm = [
 ];
 $guestMessage = '';
 $guestMessageType = '';
+$guestSearch = trim((string) ($_GET['guest_search'] ?? ''));
+$selectedGuestId = filter_input(INPUT_GET, 'guest_id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$guestResults = [];
+$selectedGuest = null;
+$lookupMessage = '';
+$lookupError = false;
+
+if ($selectedGuestId !== null && $selectedGuestId !== false) {
+    try {
+        require_once __DIR__ . '/../../includes/db.php';
+        $guestQuery = db()->prepare('SELECT guest_id, first_name, last_name, email, phone, address, notes, is_active, created_at, updated_at FROM guests WHERE guest_id = :guest_id LIMIT 1');
+        $guestQuery->execute(['guest_id' => $selectedGuestId]);
+        $selectedGuest = $guestQuery->fetch() ?: null;
+        if (!$selectedGuest) {
+            $lookupMessage = 'Guest not found. The requested record may have been removed.';
+            $lookupError = true;
+        }
+    } catch (PDOException $exception) {
+        $lookupMessage = 'Guest details are temporarily unavailable. Check the database connection and try again.';
+        $lookupError = true;
+    }
+} elseif (isset($_GET['guest_id'])) {
+    $lookupMessage = 'Guest not found. Enter a valid guest record.';
+    $lookupError = true;
+}
+
+if (isset($_GET['guest_search'])) {
+    try {
+        require_once __DIR__ . '/../../includes/db.php';
+        $searchQuery = db()->prepare(
+            'SELECT guest_id, first_name, last_name, email, phone FROM guests
+             WHERE CONCAT(first_name, \' \', last_name) LIKE :name_search
+                OR first_name LIKE :first_search OR last_name LIKE :last_search
+                OR email LIKE :email_search OR phone LIKE :phone_search
+             ORDER BY last_name, first_name LIMIT 100'
+        );
+        $term = '%' . $guestSearch . '%';
+        $searchQuery->execute([
+            'name_search' => $term,
+            'first_search' => $term,
+            'last_search' => $term,
+            'email_search' => $term,
+            'phone_search' => $term,
+        ]);
+        $guestResults = $searchQuery->fetchAll();
+        if (!$guestResults && $guestSearch !== '') {
+            $lookupMessage = 'No registered guest matches “' . $guestSearch . '”.';
+        }
+    } catch (PDOException $exception) {
+        $lookupMessage = 'Guest search is temporarily unavailable. Check the database connection and try again.';
+        $lookupError = true;
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'register_guest') {
     $guestForm['full_name'] = trim((string) ($_POST['full_name'] ?? ''));
@@ -116,4 +169,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
             <button class="guest-submit" type="submit">Save guest</button>
         </div>
     </form>
+</section>
+
+<section class="guest-lookup-panel" aria-labelledby="guest-lookup-title">
+    <div class="guest-lookup-heading">
+        <div>
+            <h2 id="guest-lookup-title">Find a guest</h2>
+            <p>Search by name, phone number, or email address.</p>
+        </div>
+    </div>
+    <form class="guest-search-form" method="get" action="">
+        <input type="hidden" name="page" value="guests">
+        <label class="visually-hidden" for="guest-search">Guest name, phone number, or email</label>
+        <input id="guest-search" name="guest_search" type="search" value="<?= htmlspecialchars($guestSearch, ENT_QUOTES, 'UTF-8') ?>" placeholder="Enter guest details" autocomplete="off">
+        <button class="guest-submit" type="submit">Search guests</button>
+    </form>
+
+    <?php if ($lookupMessage !== ''): ?>
+        <div class="guest-alert guest-alert--<?= $lookupError ? 'error' : 'info' ?>" role="<?= $lookupError ? 'alert' : 'status' ?>">
+            <?= htmlspecialchars($lookupMessage, ENT_QUOTES, 'UTF-8') ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($guestResults): ?>
+        <div class="guest-result-list" aria-label="Guest search results">
+            <?php foreach ($guestResults as $result): ?>
+                <a class="guest-result" href="?page=guests&amp;guest_id=<?= (int) $result['guest_id'] ?><?= $guestSearch !== '' ? '&amp;guest_search=' . rawurlencode($guestSearch) : '' ?>">
+                    <span class="guest-result-name"><?= htmlspecialchars($result['first_name'] . ' ' . $result['last_name'], ENT_QUOTES, 'UTF-8') ?></span>
+                    <span><?= htmlspecialchars($result['phone'], ENT_QUOTES, 'UTF-8') ?></span>
+                    <span><?= htmlspecialchars($result['email'], ENT_QUOTES, 'UTF-8') ?></span>
+                    <span class="guest-result-action">View details <span aria-hidden="true">&rarr;</span></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($selectedGuest): ?>
+        <article class="guest-detail-card" aria-labelledby="guest-detail-title">
+            <div class="guest-detail-heading">
+                <div>
+                    <p class="eyebrow">Registered guest</p>
+                    <h2 id="guest-detail-title"><?= htmlspecialchars($selectedGuest['first_name'] . ' ' . $selectedGuest['last_name'], ENT_QUOTES, 'UTF-8') ?></h2>
+                </div>
+                <a class="guest-detail-back" href="?page=guests<?= $guestSearch !== '' ? '&amp;guest_search=' . rawurlencode($guestSearch) : '' ?>">Back to guest search</a>
+            </div>
+            <dl class="guest-detail-grid">
+                <div><dt>Guest ID</dt><dd><?= (int) $selectedGuest['guest_id'] ?></dd></div>
+                <div><dt>Phone number</dt><dd><?= htmlspecialchars($selectedGuest['phone'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+                <div><dt>Email address</dt><dd><?= htmlspecialchars($selectedGuest['email'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+                <div><dt>Address</dt><dd><?= $selectedGuest['address'] !== null && $selectedGuest['address'] !== '' ? nl2br(htmlspecialchars($selectedGuest['address'], ENT_QUOTES, 'UTF-8')) : 'Not provided' ?></dd></div>
+                <div><dt>Notes</dt><dd><?= $selectedGuest['notes'] !== null && $selectedGuest['notes'] !== '' ? nl2br(htmlspecialchars($selectedGuest['notes'], ENT_QUOTES, 'UTF-8')) : 'None' ?></dd></div>
+                <div><dt>Record status</dt><dd><?= (int) $selectedGuest['is_active'] === 1 ? 'Active' : 'Inactive' ?></dd></div>
+                <div><dt>Registered</dt><dd><?= htmlspecialchars($selectedGuest['created_at'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+                <div><dt>Last updated</dt><dd><?= htmlspecialchars($selectedGuest['updated_at'], ENT_QUOTES, 'UTF-8') ?></dd></div>
+            </dl>
+        </article>
+    <?php endif; ?>
 </section>
