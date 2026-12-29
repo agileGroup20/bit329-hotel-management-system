@@ -21,7 +21,7 @@ $pageKey = is_string($requestedPage) && array_key_exists($requestedPage, $pages)
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#202b40">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> | Hotel Desk</title>
-    <link rel="stylesheet" href="assets/css/app.css">
+    <link rel="stylesheet" href="assets/css/app.css?v=<?= (int) filemtime(__DIR__ . '/assets/css/app.css') ?>">
     <script src="assets/js/app.js" defer></script>
 </head>
 <body>

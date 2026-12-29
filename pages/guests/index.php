@@ -146,9 +146,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
     }
 }
 ?>
+<div class="guest-workspace">
 <section class="guest-register-panel" aria-labelledby="guest-register-title">
     <div class="guest-register-intro">
-        <span class="guest-form-mark" aria-hidden="true"><svg class="icon"><use href="assets/images/icons.svg#icon-user-plus"></use></svg></span>
+        <span class="guest-form-mark" aria-hidden="true"><svg class="icon"><use href="assets/images/icons.svg#icon-guests"></use></svg></span>
         <div>
             <h2 id="guest-register-title">Register a guest</h2>
             <p>Save accurate contact details so the team can find the right guest quickly.</p>
@@ -176,7 +177,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
         <div class="guest-form-grid">
             <div class="guest-form-field">
                 <label for="guest-phone">Phone number <span aria-hidden="true">*</span></label>
-                <input id="guest-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="024 123 4567 or +233…" required value="<?= htmlspecialchars($guestForm['phone'], ENT_QUOTES, 'UTF-8') ?>">
+                <input id="guest-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="024 123 4567 or international format" required value="<?= htmlspecialchars($guestForm['phone'], ENT_QUOTES, 'UTF-8') ?>">
             </div>
             <div class="guest-form-field">
                 <label for="guest-email">Email address <span aria-hidden="true">*</span></label>
@@ -222,13 +223,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
 
     <?php if ($guestResults && !$selectedGuest): ?>
         <div class="guest-result-list" aria-label="Guest search results">
-            <div class="guest-result-head" aria-hidden="true"><span>Guest</span><span>Phone</span><span>Email</span><span></span></div>
             <?php foreach ($guestResults as $result): ?>
                 <a class="guest-result" href="?page=guests&amp;guest_id=<?= (int) $result['guest_id'] ?><?= $guestSearch !== '' ? '&amp;guest_search=' . rawurlencode($guestSearch) : '' ?>">
-                    <span class="guest-result-name" data-label="Guest"><?= htmlspecialchars($result['first_name'] . ' ' . $result['last_name'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <span data-label="Phone"><?= htmlspecialchars($result['phone'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <span data-label="Email"><?= htmlspecialchars($result['email'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <span class="guest-result-action">View details <span aria-hidden="true">&rarr;</span></span>
+                    <span class="guest-result-main">
+                        <span class="guest-result-name"><?= htmlspecialchars($result['first_name'] . ' ' . $result['last_name'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="guest-result-contact">
+                            <span><?= htmlspecialchars($result['phone'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span><?= htmlspecialchars($result['email'], ENT_QUOTES, 'UTF-8') ?></span>
+                        </span>
+                    </span>
+                    <span class="guest-result-action">Open record <span aria-hidden="true">&rarr;</span></span>
                 </a>
             <?php endforeach; ?>
         </div>
@@ -238,7 +242,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
         <article class="guest-detail-card" aria-labelledby="guest-detail-title">
             <div class="guest-detail-heading">
                 <div>
-                    <p class="eyebrow">Registered guest</p>
+                    <p class="eyebrow">Guest record</p>
                     <h2 id="guest-detail-title"><?= htmlspecialchars($selectedGuest['first_name'] . ' ' . $selectedGuest['last_name'], ENT_QUOTES, 'UTF-8') ?></h2>
                 </div>
                 <a class="guest-detail-back" href="?page=guests<?= $guestSearch !== '' ? '&amp;guest_search=' . rawurlencode($guestSearch) : '' ?>">Back to guest search</a>
@@ -256,3 +260,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
         </article>
     <?php endif; ?>
 </section>
+</div>
