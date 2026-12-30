@@ -15,6 +15,11 @@ $guestResults = [];
 $selectedGuest = null;
 $lookupMessage = '';
 $lookupError = false;
+$editMode = isset($_GET['edit']) && $_GET['edit'] === '1';
+$editSubmitted = false;
+$editMessage = '';
+$editMessageType = '';
+$editForm = ['first_name' => '', 'last_name' => '', 'phone' => '', 'email' => '', 'address' => '', 'notes' => ''];
 $characterLength = static fn (string $value): int => function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
 
 if ($selectedGuestId !== null && $selectedGuestId !== false) {
@@ -145,6 +150,92 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
         }
     }
 }
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update_guest') {
+    $editMode = true;
+    $editSubmitted = true;
+    foreach ($editForm as $field => $_) {
+        $editForm[$field] = trim((string) ($_POST[$field] ?? ''));
+    }
+    $editForm['email'] = strtolower($editForm['email']);
+
+    $postedGuestId = filter_var($_POST['guest_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$selectedGuest || $postedGuestId === false || $postedGuestId !== $selectedGuestId || (int) $selectedGuest['guest_id'] !== $selectedGuestId) {
+        $editMessage = 'This guest record could not be verified. Search for the guest again before editing.';
+        $editMessageType = 'error';
+    } else {
+        $missing = [];
+        foreach (['first_name' => 'first name', 'last_name' => 'last name', 'phone' => 'phone number', 'email' => 'email address'] as $field => $label) {
+            if ($editForm[$field] === '') {
+                $missing[] = $label;
+            }
+        }
+
+        $email = filter_var($editForm['email'], FILTER_VALIDATE_EMAIL);
+        $phoneDigits = preg_replace('/[\s().-]+/', '', $editForm['phone']);
+        if (str_starts_with($phoneDigits, '00')) {
+            $phoneDigits = '+' . substr($phoneDigits, 2);
+        } elseif (preg_match('/^0\d{9}$/', $phoneDigits)) {
+            $phoneDigits = '+233' . substr($phoneDigits, 1);
+        }
+
+        if ($missing) {
+            $editMessage = 'Enter the required ' . implode(', ', $missing) . '.';
+            $editMessageType = 'error';
+        } elseif ($characterLength($editForm['first_name']) > 80 || $characterLength($editForm['last_name']) > 80) {
+            $editMessage = 'First and last names must each be 80 characters or fewer.';
+            $editMessageType = 'error';
+        } elseif (!$email || $characterLength($editForm['email']) > 254) {
+            $editMessage = 'Enter a valid email address of 254 characters or fewer.';
+            $editMessageType = 'error';
+        } elseif (!preg_match('/^\+[1-9]\d{7,14}$/', $phoneDigits)) {
+            $editMessage = 'Enter a valid phone number, including its country code, or a 10-digit Ghana number.';
+            $editMessageType = 'error';
+        } elseif ($characterLength($editForm['phone']) > 30 || $characterLength($editForm['address']) > 255 || $characterLength($editForm['notes']) > 5000) {
+            $editMessage = 'Phone number, address, or notes exceed the allowed length. Shorten the values and try again.';
+            $editMessageType = 'error';
+        } else {
+            try {
+                $connection = db();
+                $duplicateQuery = $connection->prepare(
+                    'SELECT guest_id FROM guests WHERE (email = :email OR phone = :phone) AND guest_id <> :guest_id LIMIT 1'
+                );
+                $duplicateQuery->execute(['email' => $email, 'phone' => $phoneDigits, 'guest_id' => $selectedGuestId]);
+
+                if ($duplicateQuery->fetch()) {
+                    $editMessage = 'That email address or phone number belongs to another guest. Enter unique contact details.';
+                    $editMessageType = 'error';
+                } else {
+                    $updateGuest = $connection->prepare(
+                        'UPDATE guests SET first_name = :first_name, last_name = :last_name, email = :email, phone = :phone, address = :address, notes = :notes WHERE guest_id = :guest_id'
+                    );
+                    $updateGuest->execute([
+                        'first_name' => $editForm['first_name'],
+                        'last_name' => $editForm['last_name'],
+                        'email' => $email,
+                        'phone' => $phoneDigits,
+                        'address' => $editForm['address'] !== '' ? $editForm['address'] : null,
+                        'notes' => $editForm['notes'] !== '' ? $editForm['notes'] : null,
+                        'guest_id' => $selectedGuestId,
+                    ]);
+                    $editMessage = 'Guest information updated successfully.';
+                    $editMessageType = 'success';
+                    $editMode = false;
+                    $selectedQuery = $connection->prepare('SELECT guest_id, first_name, last_name, email, phone, address, notes, is_active, created_at, updated_at FROM guests WHERE guest_id = :guest_id LIMIT 1');
+                    $selectedQuery->execute(['guest_id' => $selectedGuestId]);
+                    $selectedGuest = $selectedQuery->fetch() ?: $selectedGuest;
+                }
+            } catch (PDOException $exception) {
+                if ((string) $exception->getCode() === '23000') {
+                    $editMessage = 'That email address or phone number belongs to another guest. Enter unique contact details.';
+                } else {
+                    $editMessage = 'Guest information could not be updated. Check the database connection and try again.';
+                }
+                $editMessageType = 'error';
+            }
+        }
+    }
+}
 ?>
 <div class="guest-workspace">
 <section class="guest-register-panel" aria-labelledby="guest-register-title">
@@ -245,8 +336,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
                     <p class="eyebrow">Guest record</p>
                     <h2 id="guest-detail-title"><?= htmlspecialchars($selectedGuest['first_name'] . ' ' . $selectedGuest['last_name'], ENT_QUOTES, 'UTF-8') ?></h2>
                 </div>
-                <a class="guest-detail-back" href="?page=guests<?= $guestSearch !== '' ? '&amp;guest_search=' . rawurlencode($guestSearch) : '' ?>">Back to guest search</a>
+                <?php if (!$editMode): ?>
+                    <a class="guest-detail-edit" href="?page=guests&amp;guest_id=<?= (int) $selectedGuest['guest_id'] ?><?= $guestSearch !== '' ? '&amp;guest_search=' . rawurlencode($guestSearch) : '' ?>&amp;edit=1">Edit guest</a>
+                <?php else: ?>
+                    <a class="guest-detail-back" href="?page=guests&amp;guest_id=<?= (int) $selectedGuest['guest_id'] ?><?= $guestSearch !== '' ? '&amp;guest_search=' . rawurlencode($guestSearch) : '' ?>">Cancel editing</a>
+                <?php endif; ?>
             </div>
+            <?php if ($editMessage !== ''): ?>
+                <div class="guest-alert guest-alert--<?= htmlspecialchars($editMessageType, ENT_QUOTES, 'UTF-8') ?>" role="<?= $editMessageType === 'error' ? 'alert' : 'status' ?>">
+                    <?= htmlspecialchars($editMessage, ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($editMode): ?>
+                <?php if (!$editSubmitted): ?>
+                    <?php $editForm = [
+                        'first_name' => $selectedGuest['first_name'],
+                        'last_name' => $selectedGuest['last_name'],
+                        'phone' => $selectedGuest['phone'],
+                        'email' => $selectedGuest['email'],
+                        'address' => $selectedGuest['address'] ?? '',
+                        'notes' => $selectedGuest['notes'] ?? '',
+                    ]; ?>
+                <?php endif; ?>
+                <form class="guest-register-form guest-edit-form" method="post" action="?page=guests&amp;guest_id=<?= (int) $selectedGuest['guest_id'] ?><?= $guestSearch !== '' ? '&amp;guest_search=' . rawurlencode($guestSearch) : '' ?>&amp;edit=1">
+                    <input type="hidden" name="action" value="update_guest">
+                    <input type="hidden" name="guest_id" value="<?= (int) $selectedGuest['guest_id'] ?>">
+                    <div class="guest-form-grid">
+                        <div class="guest-form-field"><label for="edit-first-name">First name <span aria-hidden="true">*</span></label><input id="edit-first-name" name="first_name" maxlength="80" required autocomplete="given-name" value="<?= htmlspecialchars($editForm['first_name'], ENT_QUOTES, 'UTF-8') ?>"></div>
+                        <div class="guest-form-field"><label for="edit-last-name">Last name <span aria-hidden="true">*</span></label><input id="edit-last-name" name="last_name" maxlength="80" required autocomplete="family-name" value="<?= htmlspecialchars($editForm['last_name'], ENT_QUOTES, 'UTF-8') ?>"></div>
+                    </div>
+                    <div class="guest-form-grid">
+                        <div class="guest-form-field"><label for="edit-phone">Phone number <span aria-hidden="true">*</span></label><input id="edit-phone" name="phone" type="tel" maxlength="30" required autocomplete="tel" value="<?= htmlspecialchars($editForm['phone'], ENT_QUOTES, 'UTF-8') ?>"></div>
+                        <div class="guest-form-field"><label for="edit-email">Email address <span aria-hidden="true">*</span></label><input id="edit-email" name="email" type="email" maxlength="254" required autocomplete="email" value="<?= htmlspecialchars($editForm['email'], ENT_QUOTES, 'UTF-8') ?>"></div>
+                    </div>
+                    <div class="guest-form-grid">
+                        <div class="guest-form-field"><label for="edit-address">Address <span class="guest-optional">Optional</span></label><input id="edit-address" name="address" maxlength="255" autocomplete="street-address" value="<?= htmlspecialchars($editForm['address'], ENT_QUOTES, 'UTF-8') ?>"></div>
+                        <div class="guest-form-field"><label for="edit-notes">Guest notes <span class="guest-optional">Optional</span></label><textarea id="edit-notes" name="notes" rows="2" maxlength="5000"><?= htmlspecialchars($editForm['notes'], ENT_QUOTES, 'UTF-8') ?></textarea></div>
+                    </div>
+                    <div class="guest-form-actions"><button class="guest-detail-back-button" type="submit">Save changes</button></div>
+                </form>
+            <?php else: ?>
             <dl class="guest-detail-grid">
                 <div><dt>Guest ID</dt><dd><?= (int) $selectedGuest['guest_id'] ?></dd></div>
                 <div><dt>Phone number</dt><dd><?= htmlspecialchars($selectedGuest['phone'], ENT_QUOTES, 'UTF-8') ?></dd></div>
@@ -257,6 +386,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
                 <div><dt>Registered</dt><dd><?= htmlspecialchars($selectedGuest['created_at'], ENT_QUOTES, 'UTF-8') ?></dd></div>
                 <div><dt>Last updated</dt><dd><?= htmlspecialchars($selectedGuest['updated_at'], ENT_QUOTES, 'UTF-8') ?></dd></div>
             </dl>
+            <?php endif; ?>
         </article>
     <?php endif; ?>
 </section>
